@@ -1,19 +1,19 @@
-﻿; Script de Inno Setup 6 para PreEII.
+﻿; Script de Inno Setup 6 para Matrícula.
 ;
-; Requisito: haber generado antes dist\PreEII.exe con PyInstaller.
+; Requisito: haber generado antes dist\Matricula.exe con PyInstaller.
 ; Compilar desde la raíz del proyecto:
-;     & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\PreEII.iss
+;     & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\Matricula.iss
 ; o ejecutar installer\build.ps1, que hace todo el proceso.
 ;
-; El instalador queda en installer\Output\PreEII-<versión>-setup.exe
+; El instalador queda en installer\Output\Matricula-<versión>-setup.exe
 
 #ifndef AppVersion
   #define AppVersion "0.1.0"
 #endif
-#define AppName "PreEII"
+#define AppName "Matricula"
 #define AppPublisher "Mauricio Andrés Zamora Hernández"
-#define AppURL "https://github.com/mauricio-zamora/preeii"
-#define AppExe "PreEII.exe"
+#define AppURL "https://github.com/ingenieria-industrial-ucr/matriculas"
+#define AppExe "Matricula.exe"
 #define Raiz ".."
 
 [Setup]
@@ -26,7 +26,7 @@ AppPublisher={#AppPublisher}
 AppPublisherURL={#AppURL}
 AppSupportURL={#AppURL}/issues
 AppUpdatesURL={#AppURL}
-AppComments=Software de soporte de revisión de prematrículas - Escuela de Ingeniería Industrial, UCR
+AppComments=Software de soporte de revisión de prematrículas - Universidad de Costa Rica
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
@@ -76,5 +76,5 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
 
-; La base de datos (%USERPROFILE%\.preeii\preeii.db) NO se borra al desinstalar,
+; La base de datos (%USERPROFILE%\.matricula\matricula.db) NO se borra al desinstalar,
 ; para no perder los datos al actualizar de versión.

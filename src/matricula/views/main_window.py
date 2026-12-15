@@ -1,4 +1,4 @@
-"""Ventana principal de PreEII."""
+"""Ventana principal de Matrícula."""
 from __future__ import annotations
 
 import tkinter as tk
@@ -250,7 +250,7 @@ class MainWindow(tk.Tk):
         messagebox.showinfo(
             "Acerca de",
             f"{APP_NOMBRE} {APP_VERSION}\nSoftware de soporte de revisión de prematrículas\n"
-            "Escuela de Ingeniería Industrial, Universidad de Costa Rica\n\n"
+            "Universidad de Costa Rica\n\n"
             "Desarrollado por Mauricio Andrés Zamora Hernández",
             parent=self,
         )

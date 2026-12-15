@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 import os
+import shutil
 import sys
 from pathlib import Path
 
-APP_NOMBRE = "PreEII"
+APP_NOMBRE = "Matrícula"
 APP_VERSION = "0.1.0"
 
 # --- eMatrícula -------------------------------------------------------------
@@ -15,9 +16,29 @@ URL_COMENTARIOS = "https://ematricula.ucr.ac.cr/ematricula/admin/showComentarios
 URL_NOTAS = "https://ematricula.ucr.ac.cr/ematricula/admin/nivelAvance.do?c={}"
 
 # --- Base de datos ------------------------------------------------------------
-# Se puede cambiar con la variable de entorno PREEII_DB.
-DIRECTORIO_DATOS = Path(os.environ.get("PREEII_HOME", Path.home() / ".preeii"))
-RUTA_BD = Path(os.environ.get("PREEII_DB", DIRECTORIO_DATOS / "preeii.db"))
+# Se puede cambiar con las variables de entorno MATRICULA_HOME y MATRICULA_DB.
+DIRECTORIO_DATOS = Path(os.environ.get("MATRICULA_HOME", Path.home() / ".matricula"))
+RUTA_BD = Path(os.environ.get("MATRICULA_DB", DIRECTORIO_DATOS / "matricula.db"))
+
+# Ubicación usada cuando la aplicación se llamaba PreEII.
+RUTA_BD_ANTERIOR = Path.home() / ".preeii" / "preeii.db"
+
+
+def migrar_bd_anterior(destino: Path = RUTA_BD, origen: Path = RUTA_BD_ANTERIOR) -> bool:
+    """Copia la base de datos de PreEII a la ubicación nueva, si aún no existe ahí.
+
+    Se copia (no se mueve) para que la original quede como respaldo.
+    Devuelve True si se copió.
+    """
+    destino, origen = Path(destino), Path(origen)
+    if destino.exists() or not origen.exists():
+        return False
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    for sufijo in ("", "-wal", "-shm"):
+        archivo = origen.with_name(origen.name + sufijo)
+        if archivo.exists():
+            shutil.copy2(archivo, destino.with_name(destino.name + sufijo))
+    return True
 
 # --- Planes de estudio de ejemplo ----------------------------------------------
 # En el ejecutable instalado están en <carpeta del programa>\planes;

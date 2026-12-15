@@ -1,4 +1,4 @@
-"""PreEII - Software de soporte de revisión de prematrículas (Escuela de Ingeniería Industrial, UCR).
+"""Matrícula - Software de soporte de revisión de prematrículas (UCR).
 
 Arquitectura MVC:
   models/       entidades, SQLite (llaves UUIDv6) y reglas de evaluación del expediente

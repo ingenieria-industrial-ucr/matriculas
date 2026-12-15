@@ -9,7 +9,7 @@ version = "0.1.0"
 authors = [
   { name="Mauricio Andres Zamora Hernandez", email="mauricio.zamorahernandez.ucr@gmail.com" },
 ]
-description = "Software de soporte de revisión de pre-matrículas para la escuela de ingeniería industrial"
+description = "Software de soporte de revisión de pre-matrículas"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -29,13 +29,12 @@ dependencies = [
 ]
 
 [project.gui-scripts]
-preeii = "preeii.app:main"
-matriculas = "preeii.app:main"
+matricula = "matricula.app:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["preeii*"]
+include = ["matricula*"]
 
 [project.urls]
-"Homepage" = "https://github.com/mauricio-zamora/preeii"
-"Bug Tracker" = "https://github.com/mauricio-zamora/preeii/issues"
+"Homepage" = "https://github.com/ingenieria-industrial-ucr/matriculas"
+"Bug Tracker" = "https://github.com/ingenieria-industrial-ucr/matriculas/issues"

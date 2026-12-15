@@ -1,4 +1,4 @@
-"""Pruebas de PreEII. Ejecutar desde la raíz:  python -m unittest discover -s tests"""
+"""Pruebas de Matrícula. Ejecutar desde la raíz:  python -m unittest discover -s tests"""
 from __future__ import annotations
 
 import sys
@@ -12,11 +12,11 @@ sys.path.insert(0, str(RAIZ / "src"))
 
 from openpyxl import load_workbook  # noqa: E402
 
-from preeii.controllers import EstudianteController, PlanController, PlanExistenteError  # noqa: E402
-from preeii.models import Database, Evaluador, PlanRepository, RegistroHistorial, Situacion  # noqa: E402
-from preeii.services.expediente_parser import parsear_expediente_html, procesar_texto  # noqa: E402
-from preeii.services.plan_parser import parsear_plan_archivo, parsear_plan_html, romano_a_entero  # noqa: E402
-from preeii.utils import es_carne_valido, nuevo_id, uuid6  # noqa: E402
+from matricula.controllers import EstudianteController, PlanController, PlanExistenteError  # noqa: E402
+from matricula.models import Database, Evaluador, PlanRepository, RegistroHistorial, Situacion  # noqa: E402
+from matricula.services.expediente_parser import parsear_expediente_html, procesar_texto  # noqa: E402
+from matricula.services.plan_parser import parsear_plan_archivo, parsear_plan_html, romano_a_entero  # noqa: E402
+from matricula.utils import es_carne_valido, nuevo_id, uuid6  # noqa: E402
 
 PLAN_VIEJO = RAIZ / "plan viejo.html"
 PLAN_NUEVO = RAIZ / "plan nuevo.html"
@@ -209,7 +209,7 @@ class TestExcel(BaseBD):
 class TestInterfaz(BaseBD):
     def test_ventana_principal_se_construye(self):
         try:
-            from preeii.views import MainWindow
+            from matricula.views import MainWindow
             ventana = MainWindow(self.estudiantes, self.planes, ":memory:")
         except Exception as error:  # sin pantalla disponible
             if "display" in str(error).lower():
@@ -226,6 +226,34 @@ class TestInterfaz(BaseBD):
             self.assertEqual(len(ventana.vista_planes.t_planes.get_children()), 2)
         finally:
             ventana.destroy()
+
+
+class PruebaMigracionBD(unittest.TestCase):
+    """La base de datos de PreEII se copia a la ubicación nueva sólo si ésta no existe."""
+
+    def setUp(self):
+        from matricula.config import migrar_bd_anterior
+        self.migrar = migrar_bd_anterior
+        self.tmp = tempfile.TemporaryDirectory()
+        base = Path(self.tmp.name)
+        self.origen = base / ".preeii" / "preeii.db"
+        self.destino = base / ".matricula" / "matricula.db"
+        self.origen.parent.mkdir()
+        self.origen.write_bytes(b"datos viejos")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_copia_si_no_existe(self):
+        self.assertTrue(self.migrar(self.destino, self.origen))
+        self.assertEqual(self.destino.read_bytes(), b"datos viejos")
+        self.assertTrue(self.origen.exists())  # la original queda como respaldo
+
+    def test_no_sobrescribe(self):
+        self.destino.parent.mkdir()
+        self.destino.write_bytes(b"datos nuevos")
+        self.assertFalse(self.migrar(self.destino, self.origen))
+        self.assertEqual(self.destino.read_bytes(), b"datos nuevos")
 
 
 if __name__ == "__main__":

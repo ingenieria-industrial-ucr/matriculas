@@ -1,12 +1,11 @@
-# PreEII
+# Matrícula
 
-Software de soporte de revisión de pre-matrículas para la escuela de ingeniería industrial
+Software de soporte de revisión de pre-matrículas
 /
-Pre-enrollment review support software for the school of industrial engineering
+Pre-enrollment review support software
 
-## ¿Qué es PreEII?
+## ¿Qué es Matrícula?
 
-PreEII, significa Pre-matrículas de Escuela de Ingeniería Industrial.  
 Este software es la evolución de un software que nació por la necesidad
 de reducir el tiempo de revisión de las prematrículas. Las primeras
 versiones fueron realizadas en Java, que imprimía los resutados en la consola.
@@ -49,14 +48,16 @@ implementar:
 ## Instalación y uso
 
 ```powershell
-pip install -e .
-preeii
+pip install matriculas
+matricula
 ```
 
-También se puede ejecutar sin instalar: `python -m preeii` desde la carpeta `src`
+Para desarrollo, desde la raíz del proyecto: `pip install -e .`.
+También se puede ejecutar sin instalar: `python -m matricula` desde la carpeta `src`
 (requiere `pip install -r requirements.txt`). La base de datos se guarda en
-`%USERPROFILE%\.preeii\preeii.db`; se puede cambiar con `preeii --bd ruta.db` o con
-la variable de entorno `PREEII_DB`.
+`%USERPROFILE%\.matricula\matricula.db`; se puede cambiar con `matricula --bd ruta.db` o con
+la variable de entorno `MATRICULA_DB`. Si existe una base de datos de la versión anterior
+(`%USERPROFILE%\.preeii\preeii.db`), se copia automáticamente la primera vez que se abre.
 
 Flujo de trabajo:
 
@@ -80,7 +81,7 @@ tradicional (`C05999`).
 ## Arquitectura (MVC)
 
 ```text
-src/preeii/
+src/matricula/
 ├── app.py            punto de entrada (arma modelo + controladores + vista)
 ├── config.py         URLs de eMatrícula, ruta de la BD, equivalencias iniciales
 ├── models/           entidades, SQLite (llaves UUIDv6), repositorios y evaluador de la malla
