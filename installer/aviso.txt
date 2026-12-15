@@ -1,0 +1,28 @@
+﻿PreEII - Software de soporte de revisión de prematrículas
+Escuela de Ingeniería Industrial, Universidad de Costa Rica
+
+AVISO IMPORTANTE
+
+Este es un proyecto en constante desarrollo. En cada período de prematrícula
+se agregan funciones y se corrigen errores, por lo que los resultados que
+muestra la aplicación pueden contener imprecisiones.
+
+PreEII es una herramienta de apoyo y NO sustituye la información oficial.
+Ante cualquier duda, revise directamente el sitio oficial para comparar:
+
+    eMatrícula UCR: https://ematricula.ucr.ac.cr
+
+Verifique siempre en el sitio oficial el expediente del estudiante, los
+requisitos y correquisitos de cada curso y el plan de estudios vigente antes
+de aprobar o rechazar una prematrícula.
+
+Se agradece mucho la retroalimentación: reportes de errores, sugerencias y
+comentarios ayudan a mejorar el software para todos.
+
+    https://github.com/mauricio-zamora/preeii/issues
+
+Este software se entrega "tal cual" (AS IS), sin garantías de ningún tipo.
+
+Junto con la aplicación se instalan dos planes de estudio de ejemplo
+(plan nuevo y plan viejo) en la carpeta "planes" del programa. Puede
+importarlos desde la pestaña "Planes de estudio" > "Importar de eMatrícula".

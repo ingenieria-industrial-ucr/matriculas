@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+
+[project]
+name = "matriculas"
+version = "0.1.0"
+authors = [
+  { name="Mauricio Andres Zamora Hernandez", email="mauricio.zamorahernandez.ucr@gmail.com" },
+]
+description = "Software de soporte de revisión de pre-matrículas para la escuela de ingeniería industrial"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Development Status :: 3 - Alpha",
+    "Environment :: Win32 (MS Windows)",
+    "Environment :: X11 Applications",
+    "Intended Audience :: Education",
+    "Natural Language :: Spanish"
+]
+dependencies = [
+    "openpyxl>=3.1",
+    "requests>=2.28",
+]
+
+[project.gui-scripts]
+preeii = "preeii.app:main"
+matriculas = "preeii.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["preeii*"]
+
+[project.urls]
+"Homepage" = "https://github.com/mauricio-zamora/preeii"
+"Bug Tracker" = "https://github.com/mauricio-zamora/preeii/issues"
