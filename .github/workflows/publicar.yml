@@ -1,0 +1,113 @@
+# Publica el paquete "matriculas" en PyPI usando Trusted Publishing (sin tokens).
+#
+# Cuándo se ejecuta:
+#   - Manualmente (pestaña Actions → "Publicar en PyPI" → Run workflow):
+#       pruebas → construir → publicar en TestPyPI (para ensayar).
+#   - Al publicar un Release en GitHub (etiqueta vX.Y.Z):
+#       pruebas → construir → publicar en PyPI (el real).
+#
+# Requisitos (se configuran una sola vez):
+#   - En GitHub: entornos "testpypi" y "pypi" (Settings → Environments).
+#   - En TestPyPI y PyPI: un "Trusted Publisher" que apunte a este repositorio,
+#     a este archivo (publicar.yml) y al entorno correspondiente.
+
+name: Publicar en PyPI
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+jobs:
+  pruebas:
+    name: Pruebas (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements.txt
+      - name: Ejecutar pruebas
+        run: python -m unittest discover -s tests -v
+
+  construir:
+    name: Construir el paquete
+    needs: pruebas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Revisar que las versiones coincidan
+        # pyproject.toml y config.py deben tener la misma versión y,
+        # si es un Release, la etiqueta debe ser "v" + esa versión (p. ej. v0.1.0).
+        env:
+          ETIQUETA: ${{ github.event_name == 'release' && github.event.release.tag_name || '' }}
+        run: |
+          python - <<'EOF'
+          import os, re, sys, tomllib
+          v_pyproject = tomllib.load(open("pyproject.toml", "rb"))["project"]["version"]
+          v_config = re.search(r'APP_VERSION\s*=\s*"([^"]+)"',
+                               open("src/matricula/config.py", encoding="utf-8").read()).group(1)
+          etiqueta = os.environ["ETIQUETA"]
+          print(f"pyproject.toml: {v_pyproject} | config.py: {v_config} | etiqueta: {etiqueta or '(ninguna)'}")
+          if v_pyproject != v_config:
+              sys.exit("ERROR: la versión de pyproject.toml y la de src/matricula/config.py no coinciden.")
+          if etiqueta and etiqueta != f"v{v_pyproject}":
+              sys.exit(f"ERROR: la etiqueta del Release debe ser v{v_pyproject}.")
+          EOF
+
+      - name: Construir sdist y wheel
+        run: |
+          python -m pip install build twine
+          python -m build
+          python -m twine check dist/*
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paquete
+          path: dist/
+
+  publicar-testpypi:
+    name: Publicar en TestPyPI
+    if: github.event_name == 'workflow_dispatch'
+    needs: construir
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/project/matriculas/
+    permissions:
+      id-token: write   # necesario para Trusted Publishing
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: paquete
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          skip-existing: true   # permite repetir el ensayo con la misma versión
+
+  publicar-pypi:
+    name: Publicar en PyPI
+    if: github.event_name == 'release'
+    needs: construir
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/matriculas/
+    permissions:
+      id-token: write   # necesario para Trusted Publishing
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: paquete
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
