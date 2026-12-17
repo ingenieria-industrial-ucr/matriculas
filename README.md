@@ -136,6 +136,8 @@ The only network access is to eMatrícula (`ematricula.ucr.ac.cr`), and only whe
 chooses to download student records and enters their own credentials. All data is stored
 locally on the user's computer.
 
+Full privacy policy: https://ingenieria-industrial-ucr.github.io/matriculas/privacy.html
+
 ### Roadmap
 
 - [ ] PyPI packaging (pip)
@@ -292,6 +294,8 @@ solicite expresamente el usuario o la persona que lo instala o lo opera.
 El único acceso a la red es a eMatrícula (`ematricula.ucr.ac.cr`), y solo cuando el usuario
 decide descargar los expedientes e ingresa sus propias credenciales. Todos los datos se
 guardan localmente en la computadora del usuario.
+
+Política de privacidad completa: https://ingenieria-industrial-ucr.github.io/matriculas/privacy.html
 
 ### Hoja de ruta
 
