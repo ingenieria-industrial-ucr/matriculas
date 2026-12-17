@@ -106,7 +106,7 @@ python -m unittest discover -s tests
   `dist\Matricula.exe` and `installer\Output\Matricula-<version>-setup.exe`.
 
 Official binaries are built by GitHub Actions from this public repository:
-[`build.yml`](.github/workflows/build.yml) builds and signs the Windows executable and
+[`build.yml`](.github/workflows/build.yml) builds the Windows executable and
 installer, and [`publicar.yml`](.github/workflows/publicar.yml) publishes the package to PyPI.
 
 ### Architecture (MVC)
@@ -126,19 +126,6 @@ legacy/               previous console version, for reference
 ```
 
 Built with Python 3.10+, Tkinter, SQLite 3 (UUIDv6 primary keys) and openpyxl (Excel reports).
-
-### Code signing policy
-
-Free code signing provided by [SignPath.io](https://about.signpath.io),
-certificate by [SignPath Foundation](https://signpath.org).
-
-Team roles:
-
-- **Committers and reviewers:** [members of ingenieria-industrial-ucr](https://github.com/orgs/ingenieria-industrial-ucr/people)
-- **Approvers:** [owners of ingenieria-industrial-ucr](https://github.com/orgs/ingenieria-industrial-ucr/people?query=role%3Aowner)
-
-Only binaries built by GitHub Actions from this repository are signed, and every signing
-request for a release is approved manually.
 
 ### Privacy policy
 
@@ -275,7 +262,7 @@ python -m unittest discover -s tests
   `dist\Matricula.exe` e `installer\Output\Matricula-<versión>-setup.exe`.
 
 Los binarios oficiales se compilan con GitHub Actions desde este repositorio público:
-[`build.yml`](.github/workflows/build.yml) compila y firma el ejecutable y el instalador de
+[`build.yml`](.github/workflows/build.yml) compila el ejecutable y el instalador de
 Windows, y [`publicar.yml`](.github/workflows/publicar.yml) publica el paquete en PyPI.
 
 ### Arquitectura (MVC)
@@ -296,19 +283,6 @@ legacy/               versión de consola anterior, como referencia
 
 Desarrollado con Python 3.10+, Tkinter, SQLite 3 (llaves primarias UUIDv6) y openpyxl
 (reportes en Excel).
-
-### Política de firma de código (Code signing policy)
-
-Firma de código gratuita proporcionada por [SignPath.io](https://about.signpath.io),
-certificado de [SignPath Foundation](https://signpath.org).
-
-Roles del equipo:
-
-- **Autores y revisores (committers and reviewers):** [miembros de ingenieria-industrial-ucr](https://github.com/orgs/ingenieria-industrial-ucr/people)
-- **Aprobadores (approvers):** [dueños de ingenieria-industrial-ucr](https://github.com/orgs/ingenieria-industrial-ucr/people?query=role%3Aowner)
-
-Solo se firman los binarios compilados por GitHub Actions desde este repositorio, y cada
-solicitud de firma de un Release se aprueba manualmente.
 
 ### Política de privacidad
 
