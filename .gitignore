@@ -164,3 +164,15 @@ build/
 dist/
 *.spec
 installer/Output/
+
+# Tokens y credenciales: NUNCA subirlos al repositorio
+# (para publicar se usa Trusted Publishing, sin tokens)
+*token*.txt
+*token*.json
+.pypirc
+*.pem
+*.pfx
+*.p12
+*.key
+secrets*
+credenciales*
