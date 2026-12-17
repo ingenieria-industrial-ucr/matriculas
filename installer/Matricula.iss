@@ -26,6 +26,11 @@ AppPublisher={#AppPublisher}
 AppPublisherURL={#AppURL}
 AppSupportURL={#AppURL}/issues
 AppUpdatesURL={#AppURL}
+; Metadatos del instalador (SignPath exige nombre de producto y versión en los binarios firmados).
+VersionInfoVersion={#AppVersion}
+VersionInfoProductName={#AppName}
+VersionInfoProductVersion={#AppVersion}
+VersionInfoDescription={#AppName} - instalador
 AppComments=Software de soporte de revisión de prematrículas - Universidad de Costa Rica
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}

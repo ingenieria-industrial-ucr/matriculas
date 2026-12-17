@@ -18,7 +18,10 @@ Write-Host "1/3 Pruebas..." -ForegroundColor Cyan
 if ($LASTEXITCODE -ne 0) { throw "Las pruebas fallaron; no se genera el instalador." }
 
 Write-Host "2/3 Ejecutable con PyInstaller..." -ForegroundColor Cyan
-& $python -m PyInstaller --noconfirm --clean --onefile --windowed --name Matricula --paths src matricula_launcher.py
+# Nombre de producto y versión incrustados en el .exe (requisito para firmarlo con SignPath)
+& $python installer\version_info.py build\version_info.txt
+if ($LASTEXITCODE -ne 0) { throw "No se pudo generar build\version_info.txt." }
+& $python -m PyInstaller --noconfirm --clean --onefile --windowed --name Matricula --paths src --version-file build\version_info.txt matricula_launcher.py
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller falló." }
 
 Write-Host "3/3 Instalador con Inno Setup..." -ForegroundColor Cyan

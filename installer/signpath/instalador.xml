@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Configuración de artefacto "instalador" en SignPath (Project → Artifact configurations).
+     El artifact de GitHub es un ZIP que contiene Matricula-setup.exe en la raíz. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="Matricula-setup.exe" product-name="Matricula">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

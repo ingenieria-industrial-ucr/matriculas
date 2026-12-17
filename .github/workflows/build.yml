@@ -1,0 +1,160 @@
+# Compila Matricula.exe y el instalador en GitHub (requisito de SignPath Foundation:
+# los binarios firmados deben compilarse en la nube desde el código público).
+#
+# Cuándo se ejecuta:
+#   - En cada push a main y en cada pull request: compila y deja los .exe (sin firmar)
+#     en la sección "Artifacts" de la ejecución.
+#   - Al publicar un Release (vX.Y.Z): compila, firma con SignPath (si está configurado)
+#     y adjunta Matricula.exe y el instalador al Release.
+#   - Manualmente (Actions → Compilar Windows → Run workflow), con la opción de firmar.
+#
+# Firma con SignPath (se activa sola cuando existe la variable SIGNPATH_ORGANIZATION_ID):
+#   Settings → Secrets and variables → Actions
+#     Secret    SIGNPATH_API_TOKEN          token de un usuario "submitter" en SignPath
+#     Variable  SIGNPATH_ORGANIZATION_ID    id de la organización en SignPath
+#     Variable  SIGNPATH_PROJECT_SLUG       (opcional, por defecto "matriculas")
+#     Variable  SIGNPATH_POLICY_SLUG        (opcional, por defecto "release-signing")
+
+name: Compilar Windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      firmar:
+        description: "Firmar con SignPath (requiere la configuración de SignPath)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # adjuntar los .exe al Release
+  actions: read     # SignPath descarga el artifact sin firmar
+
+jobs:
+  windows:
+    name: Matricula.exe e instalador
+    runs-on: windows-latest   # SignPath exige agentes alojados por GitHub
+    env:
+      FIRMAR: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' && (github.event_name == 'release' || inputs.firmar == true) }}
+      SIGNPATH_PROJECT: ${{ vars.SIGNPATH_PROJECT_SLUG || 'matriculas' }}
+      SIGNPATH_POLICY: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Instalar dependencias y PyInstaller
+        run: python -m pip install -r requirements.txt pyinstaller
+
+      - name: Ejecutar pruebas
+        run: python -m unittest discover -s tests -v
+
+      - name: Leer la versión
+        id: version
+        run: |
+          $config = Get-Content "src\matricula\config.py" -Raw -Encoding UTF8
+          $version = [regex]::Match($config, 'APP_VERSION\s*=\s*"([^"]+)"').Groups[1].Value
+          "version=$version" >> $env:GITHUB_OUTPUT
+          Write-Host "Versión: $version | firmar: $env:FIRMAR"
+          if ("${{ github.event_name }}" -eq "release" -and "${{ github.event.release.tag_name }}" -ne "v$version") {
+            throw "La etiqueta del Release debe ser v$version (src/matricula/config.py)."
+          }
+
+      # --- 1. Ejecutable --------------------------------------------------------
+      - name: Compilar Matricula.exe
+        run: |
+          python installer\version_info.py build\version_info.txt
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name Matricula --paths src --version-file build\version_info.txt matricula_launcher.py
+
+      - name: Subir Matricula.exe sin firmar
+        id: exe-sin-firmar
+        uses: actions/upload-artifact@v4
+        with:
+          name: exe-sin-firmar
+          path: dist/Matricula.exe
+          if-no-files-found: error
+
+      - name: Firmar Matricula.exe (SignPath)
+        if: env.FIRMAR == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ env.SIGNPATH_PROJECT }}
+          signing-policy-slug: ${{ env.SIGNPATH_POLICY }}
+          artifact-configuration-slug: exe
+          github-artifact-id: ${{ steps.exe-sin-firmar.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600   # la firma de un Release requiere aprobación manual
+          output-artifact-directory: firmado/exe
+
+      - name: Usar el ejecutable firmado
+        if: env.FIRMAR == 'true'
+        run: Copy-Item firmado\exe\Matricula.exe dist\Matricula.exe -Force
+
+      # --- 2. Instalador (empaqueta el .exe ya firmado) ---------------------------
+      - name: Instalar Inno Setup si falta
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --no-progress -y
+          }
+
+      - name: Compilar el instalador
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=${{ steps.version.outputs.version }}" "installer\Matricula.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup falló." }
+          # Nombre fijo para la configuración de SignPath; se restaura después.
+          New-Item -ItemType Directory -Force para-firmar | Out-Null
+          Copy-Item "installer\Output\Matricula-${{ steps.version.outputs.version }}-setup.exe" para-firmar\Matricula-setup.exe
+
+      - name: Subir instalador sin firmar
+        id: instalador-sin-firmar
+        uses: actions/upload-artifact@v4
+        with:
+          name: instalador-sin-firmar
+          path: para-firmar/Matricula-setup.exe
+          if-no-files-found: error
+
+      - name: Firmar el instalador (SignPath)
+        if: env.FIRMAR == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ env.SIGNPATH_PROJECT }}
+          signing-policy-slug: ${{ env.SIGNPATH_POLICY }}
+          artifact-configuration-slug: instalador
+          github-artifact-id: ${{ steps.instalador-sin-firmar.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: firmado/instalador
+
+      - name: Usar el instalador firmado
+        if: env.FIRMAR == 'true'
+        run: Copy-Item firmado\instalador\Matricula-setup.exe "installer\Output\Matricula-${{ steps.version.outputs.version }}-setup.exe" -Force
+
+      # --- 3. Resultado -----------------------------------------------------------
+      - name: Subir resultado final
+        uses: actions/upload-artifact@v4
+        with:
+          name: Matricula-${{ steps.version.outputs.version }}-windows
+          path: |
+            dist/Matricula.exe
+            installer/Output/Matricula-${{ steps.version.outputs.version }}-setup.exe
+          if-no-files-found: error
+
+      - name: Adjuntar al Release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release upload "${{ github.event.release.tag_name }}"
+          dist/Matricula.exe
+          "installer/Output/Matricula-${{ steps.version.outputs.version }}-setup.exe"
+          --clobber
