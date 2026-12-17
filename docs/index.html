@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matrícula — Pre-enrollment review support software</title>
+<meta name="description" content="Matrícula helps academic advisors at the University of Costa Rica review student pre-enrollments: it reads each record from eMatrícula and shows it against the study plan.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231F4E78'/%3E%3Crect x='6' y='7' width='9' height='7' rx='1.5' fill='%238BC34A'/%3E%3Crect x='17' y='7' width='9' height='7' rx='1.5' fill='%23FFEB3B'/%3E%3Crect x='6' y='18' width='9' height='7' rx='1.5' fill='%2390CAF9'/%3E%3Crect x='17' y='18' width='9' height='7' rx='1.5' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --navy: #1F4E78;
+    --navy-dark: #163a5a;
+    --ink: #1d2733;
+    --muted: #556270;
+    --line: #dfe4ea;
+    --bg: #ffffff;
+    --bg-soft: #f4f6f9;
+    --code-bg: #0f1d2b;
+    --aprobado: #8BC34A;
+    --matriculado: #FFEB3B;
+    --reprobado: #EF5350;
+    --disponible: #90CAF9;
+    --pendiente: #ffffff;
+    --radius: 12px;
+    --max: 1080px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0;
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+  }
+  a { color: var(--navy); }
+  a:focus-visible, button:focus-visible { outline: 3px solid #f5a623; outline-offset: 2px; }
+  code, pre { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+
+  /* Bilingual: every text exists in both languages; only the active one is shown. */
+  [data-lang="en"] [lang="es"], [data-lang="es"] [lang="en"] { display: none !important; }
+
+  /* --- Header --------------------------------------------------------------- */
+  header.top {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(255,255,255,.94); backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--line);
+  }
+  .top .wrap { display: flex; align-items: center; gap: 24px; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.1rem;
+           color: var(--ink); text-decoration: none; }
+  .brand svg { width: 28px; height: 28px; }
+  nav.links { display: flex; gap: 20px; margin-left: auto; }
+  nav.links a { color: var(--muted); text-decoration: none; font-size: .95rem; }
+  nav.links a:hover { color: var(--navy); }
+  .lang-switch { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .lang-switch button {
+    border: 0; background: none; padding: 6px 10px; font: inherit; font-size: .85rem;
+    font-weight: 600; color: var(--muted); cursor: pointer;
+  }
+  .lang-switch button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+  @media (max-width: 760px) { nav.links { display: none; } .lang-switch { margin-left: auto; } }
+
+  /* --- Hero ------------------------------------------------------------------ */
+  .hero { padding: 72px 0 64px; background: linear-gradient(180deg, #eef3f8 0%, #fff 100%); }
+  .hero .wrap { display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center; }
+  @media (max-width: 900px) { .hero .wrap { grid-template-columns: 1fr; } }
+  .eyebrow { font-size: .85rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+             color: var(--navy); margin: 0 0 12px; }
+  h1 { font-size: clamp(2.2rem, 4.5vw, 3.2rem); line-height: 1.1; margin: 0 0 16px; }
+  .lead { font-size: 1.15rem; color: var(--muted); margin: 0 0 28px; max-width: 34em; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 10px;
+    font-weight: 600; text-decoration: none; border: 1px solid transparent;
+  }
+  .btn-primary { background: var(--navy); color: #fff; }
+  .btn-primary:hover { background: var(--navy-dark); }
+  .btn-secondary { border-color: var(--line); color: var(--ink); background: #fff; }
+  .btn-secondary:hover { border-color: var(--navy); }
+  .btn svg { width: 18px; height: 18px; }
+  .hint { font-size: .85rem; color: var(--muted); margin-top: 14px; }
+
+  /* Curriculum map illustration (same colors as the application) */
+  .malla {
+    background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: 0 18px 40px -18px rgba(31,78,120,.35); overflow: hidden;
+  }
+  .malla-bar { display: flex; align-items: center; gap: 6px; padding: 10px 14px;
+               background: var(--bg-soft); border-bottom: 1px solid var(--line); font-size: .8rem; color: var(--muted); }
+  .malla-bar i { width: 10px; height: 10px; border-radius: 50%; background: #cfd6de; display: inline-block; }
+  .malla-bar span { margin-left: 8px; }
+  .malla-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 16px; background: #F5F5F5; }
+  .semestre h4 { margin: 0 0 8px; padding: 4px 0; text-align: center; font-size: .75rem; color: #fff;
+                 background: var(--navy); border-radius: 4px; }
+  .semestre h4.completo { background: #33691E; }
+  .curso { border: 1px solid #424242; border-radius: 4px; padding: 5px 6px; margin-bottom: 8px; min-height: 48px; }
+  .curso b { display: block; font-size: .72rem; }
+  .curso small { display: block; font-size: .66rem; line-height: 1.25; color: #263238; }
+  .aprobado { background: var(--aprobado); }
+  .matriculado { background: var(--matriculado); }
+  .reprobado { background: var(--reprobado); }
+  .disponible { background: var(--disponible); }
+  .pendiente { background: var(--pendiente); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 10px 16px 14px; font-size: .75rem; color: var(--muted); }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 5px;
+                          border: 1px solid #424242; border-radius: 2px; vertical-align: -1px; background: var(--c); }
+  .caption { font-size: .78rem; color: var(--muted); text-align: center; margin: 10px 0 0; }
+
+  /* --- Sections ---------------------------------------------------------------- */
+  section { padding: 72px 0; }
+  section.soft { background: var(--bg-soft); }
+  h2 { font-size: clamp(1.6rem, 3vw, 2.1rem); margin: 0 0 12px; }
+  .section-lead { color: var(--muted); margin: 0 0 36px; max-width: 46em; }
+  .grid { display: grid; gap: 20px; }
+  .grid > *, .hero .wrap > *, .policy > * { min-width: 0; }  /* long code lines scroll instead of widening the page */
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 980px) { .grid-4 { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 760px) { .grid-4, .grid-3 { grid-template-columns: 1fr; } }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+  .card h3 { margin: 12px 0 6px; font-size: 1.05rem; }
+  .card p { margin: 0; color: var(--muted); font-size: .95rem; }
+  .icon { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center;
+          background: #e7eff7; color: var(--navy); }
+  .icon svg { width: 22px; height: 22px; }
+
+  ol.steps { list-style: none; counter-reset: paso; margin: 0; padding: 0; display: grid; gap: 16px; }
+  ol.steps li { counter-increment: paso; display: grid; grid-template-columns: 44px 1fr; gap: 16px;
+                background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
+  ol.steps li::before { content: counter(paso); width: 36px; height: 36px; border-radius: 50%;
+                        background: var(--navy); color: #fff; display: grid; place-items: center; font-weight: 700; }
+  ol.steps h3 { margin: 4px 0 4px; font-size: 1.02rem; }
+  ol.steps p { margin: 0; color: var(--muted); font-size: .95rem; }
+  .menu { font-weight: 600; color: var(--ink); white-space: nowrap; }
+
+  .install h3 { margin: 0 0 6px; font-size: 1.05rem; }
+  .install p { margin: 0 0 12px; color: var(--muted); font-size: .93rem; }
+  .code { position: relative; }
+  .code pre { margin: 0; background: var(--code-bg); color: #e6edf3; border-radius: 8px;
+              padding: 38px 16px 14px; font-size: .85rem; overflow-x: auto; line-height: 1.55; }
+  .copy { position: absolute; top: 8px; right: 8px; border: 1px solid #3a4b5c; background: #18293a; color: #c9d4df;
+          border-radius: 6px; font: inherit; font-size: .72rem; padding: 3px 8px; cursor: pointer; }
+  .copy:hover { color: #fff; }
+
+  .policy { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 760px) { .policy { grid-template-columns: 1fr; } }
+  .policy .card h2 { font-size: 1.35rem; }
+  .policy .card p, .policy .card li { color: var(--ink); font-size: .95rem; }
+  .policy ul { padding-left: 20px; margin: 10px 0; }
+  .signpath { border-left: 4px solid var(--navy); padding-left: 12px; font-weight: 600; }
+
+  footer { border-top: 1px solid var(--line); padding: 32px 0; color: var(--muted); font-size: .9rem; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; }
+  footer nav { display: flex; flex-wrap: wrap; gap: 18px; }
+  footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1F4E78"/><rect x="6" y="7" width="9" height="7" rx="1.5" fill="#8BC34A"/><rect x="17" y="7" width="9" height="7" rx="1.5" fill="#FFEB3B"/><rect x="6" y="18" width="9" height="7" rx="1.5" fill="#90CAF9"/><rect x="17" y="18" width="9" height="7" rx="1.5" fill="#fff"/></svg>
+      Matrícula
+    </a>
+    <nav class="links" aria-label="Main">
+      <a href="#features"><span lang="en">Features</span><span lang="es">Funciones</span></a>
+      <a href="#install"><span lang="en">Install</span><span lang="es">Instalación</span></a>
+      <a href="#code-signing-policy"><span lang="en">Code signing policy</span><span lang="es">Firma de código</span></a>
+      <a href="https://github.com/ingenieria-industrial-ucr/matriculas">GitHub</a>
+    </nav>
+    <div class="lang-switch" role="group" aria-label="Language / Idioma">
+      <button type="button" data-set-lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-set-lang="es" aria-pressed="false">ES</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- Hero -->
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <p class="eyebrow"><span lang="en">For academic advisors · University of Costa Rica</span><span lang="es">Para docentes consejeros · Universidad de Costa Rica</span></p>
+        <h1><span lang="en">Review pre-enrollments in minutes, not hours.</span><span lang="es">Revise prematrículas en minutos, no en horas.</span></h1>
+        <p class="lead">
+          <span lang="en">Matrícula reads each student's record from eMatrícula, compares it with the study plan, and shows at a glance which courses are passed, in progress, or still pending.</span>
+          <span lang="es">Matrícula lee el expediente de cada estudiante desde eMatrícula, lo compara con el plan de estudios y muestra de un vistazo qué cursos están aprobados, en curso o pendientes.</span>
+        </p>
+        <div class="actions">
+          <a class="btn btn-primary" href="https://github.com/ingenieria-industrial-ucr/matriculas/releases/latest">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>
+            <span lang="en">Download for Windows</span><span lang="es">Descargar para Windows</span>
+          </a>
+          <a class="btn btn-secondary" href="#install"><span lang="en">Other ways to install</span><span lang="es">Otras formas de instalar</span></a>
+        </div>
+        <p class="hint">
+          <span lang="en">Free and open source (MIT) · Windows, Linux and macOS with Python 3.10+</span>
+          <span lang="es">Libre y de código abierto (MIT) · Windows, Linux y macOS con Python 3.10+</span>
+        </p>
+      </div>
+
+      <figure style="margin:0">
+        <div class="malla" role="img" aria-label="Illustration of a student's curriculum map with courses colored by status / Ilustración de la malla de un estudiante con los cursos coloreados según su estado">
+          <div class="malla-bar"><i></i><i></i><i></i><span>Matrícula — C6C422</span></div>
+          <div class="malla-grid" aria-hidden="true">
+            <div class="semestre">
+              <h4 class="completo">I</h4>
+              <div class="curso aprobado"><b>MA1001</b><small>Cálculo I</small></div>
+              <div class="curso aprobado"><b>FS0210</b><small>Física General I</small></div>
+              <div class="curso aprobado"><b>EG-I</b><small>Humanidades I</small></div>
+            </div>
+            <div class="semestre">
+              <h4>II</h4>
+              <div class="curso aprobado"><b>MA1002</b><small>Cálculo II</small></div>
+              <div class="curso reprobado"><b>FS0310</b><small>Física General II</small></div>
+              <div class="curso aprobado"><b>EG-II</b><small>Humanidades II</small></div>
+            </div>
+            <div class="semestre">
+              <h4>III</h4>
+              <div class="curso matriculado"><b>MA1003</b><small>Cálculo III</small></div>
+              <div class="curso disponible"><b>FS0410</b><small>Física General III</small></div>
+              <div class="curso matriculado"><b>EF-</b><small>Actividad deportiva</small></div>
+            </div>
+            <div class="semestre">
+              <h4>IV</h4>
+              <div class="curso pendiente"><b>MA1004</b><small>Álgebra Lineal</small></div>
+              <div class="curso disponible"><b>SR-I</b><small>Seminario I</small></div>
+              <div class="curso pendiente"><b>RP-1</b><small>Repertorio</small></div>
+            </div>
+          </div>
+          <div class="legend" aria-hidden="true">
+            <span style="--c:var(--aprobado)"><span lang="en">Passed</span><span lang="es">Aprobado</span></span>
+            <span style="--c:var(--matriculado)"><span lang="en">Enrolled</span><span lang="es">Matriculado</span></span>
+            <span style="--c:var(--reprobado)"><span lang="en">Failed</span><span lang="es">Reprobado</span></span>
+            <span style="--c:var(--disponible)"><span lang="en">Available</span><span lang="es">Disponible</span></span>
+            <span style="--c:var(--pendiente)"><span lang="en">Pending</span><span lang="es">Pendiente</span></span>
+          </div>
+        </div>
+        <figcaption class="caption">
+          <span lang="en">Illustration of the curriculum map, using the application's colors.</span>
+          <span lang="es">Ilustración de la malla, con los colores de la aplicación.</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section id="features">
+    <div class="wrap">
+      <h2><span lang="en">Everything the review needs, in one window</span><span lang="es">Todo lo que la revisión necesita, en una ventana</span></h2>
+      <p class="section-lead">
+        <span lang="en">It replaces copying each report by hand and painting Excel templates: the data is downloaded once, stored locally, and evaluated automatically.</span>
+        <span lang="es">Reemplaza copiar cada informe a mano y pintar plantillas de Excel: los datos se descargan una vez, se guardan localmente y se evalúan automáticamente.</span>
+      </p>
+      <div class="grid grid-4">
+        <article class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg></div>
+          <h3><span lang="en">Download records</span><span lang="es">Descarga de expedientes</span></h3>
+          <p><span lang="en">Enter your eMatrícula credentials and get every record assigned to you, or paste a report from the clipboard.</span><span lang="es">Ingrese sus credenciales de eMatrícula y obtenga todos los expedientes asignados, o pegue un informe desde el portapapeles.</span></p>
+        </article>
+        <article class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="7" height="6" rx="1"/><rect x="14" y="4" width="7" height="6" rx="1"/><rect x="3" y="14" width="7" height="6" rx="1"/><rect x="14" y="14" width="7" height="6" rx="1"/></svg></div>
+          <h3><span lang="en">On-screen curriculum map</span><span lang="es">Malla en pantalla</span></h3>
+          <p><span lang="en">Each course is colored by status, with prerequisites checked against the student's history.</span><span lang="es">Cada curso se colorea según su estado, y los requisitos se revisan contra el historial del estudiante.</span></p>
+        </article>
+        <article class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div>
+          <h3><span lang="en">Multiple study plans</span><span lang="es">Varios planes de estudio</span></h3>
+          <p><span lang="en">Import plans from eMatrícula; each student is assigned the plan that best matches their history.</span><span lang="es">Importe planes desde eMatrícula; a cada estudiante se le asigna el plan que mejor coincide con su historial.</span></p>
+        </article>
+        <article class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div>
+          <h3><span lang="en">Excel reports</span><span lang="es">Reportes en Excel</span></h3>
+          <p><span lang="en">Export individual maps, a consolidated report, or all the data — and import it again later.</span><span lang="es">Exporte mallas individuales, un reporte consolidado o todos los datos, y vuelva a importarlos después.</span></p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section class="soft" id="how">
+    <div class="wrap">
+      <h2><span lang="en">How it works</span><span lang="es">Cómo funciona</span></h2>
+      <p class="section-lead"><span lang="en">Three steps from a blank database to a complete review.</span><span lang="es">Tres pasos para pasar de una base de datos vacía a una revisión completa.</span></p>
+      <ol class="steps">
+        <li>
+          <div>
+            <h3><span lang="en">Import the study plans</span><span lang="es">Importe los planes de estudio</span></h3>
+            <p><span lang="en">Save the "Planes de Estudio" page from eMatrícula and open it with</span><span lang="es">Guarde la página «Planes de Estudio» de eMatrícula y ábrala con</span> <span class="menu"><span lang="en">File → Import plan from eMatrícula</span><span lang="es">Archivo → Importar plan de eMatrícula</span></span>.</p>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3><span lang="en">Load the students</span><span lang="es">Cargue los estudiantes</span></h3>
+            <p><span lang="en">Use</span><span lang="es">Use</span> <span class="menu"><span lang="en">Data → Download records from eMatrícula</span><span lang="es">Datos → Descargar expedientes de eMatrícula</span></span><span lang="en">, process the clipboard, or import an Excel file.</span><span lang="es">, procese el portapapeles o importe un archivo de Excel.</span></p>
+          </div>
+        </li>
+        <li>
+          <div>
+            <h3><span lang="en">Review and export</span><span lang="es">Revise y exporte</span></h3>
+            <p><span lang="en">Go through each student's map on screen and export the reports you need to Excel.</span><span lang="es">Recorra la malla de cada estudiante en pantalla y exporte a Excel los reportes que necesite.</span></p>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Install -->
+  <section id="install">
+    <div class="wrap">
+      <h2><span lang="en">Install</span><span lang="es">Instalación</span></h2>
+      <p class="section-lead"><span lang="en">Choose the option that fits your computer. Your data is stored in the <code>.matricula</code> folder in your user directory.</span><span lang="es">Elija la opción que corresponda a su computadora. Sus datos se guardan en la carpeta <code>.matricula</code> de su usuario.</span></p>
+      <div class="grid grid-3 install">
+        <article class="card">
+          <h3>Windows</h3>
+          <p><span lang="en">Download <code>Matricula-&lt;version&gt;-setup.exe</code> from the latest release and run it. No Python needed.</span><span lang="es">Descargue <code>Matricula-&lt;versión&gt;-setup.exe</code> de la última versión y ejecútelo. No necesita Python.</span></p>
+          <a class="btn btn-primary" href="https://github.com/ingenieria-industrial-ucr/matriculas/releases/latest"><span lang="en">Latest release</span><span lang="es">Última versión</span></a>
+        </article>
+        <article class="card">
+          <h3><span lang="en">With pip (any system)</span><span lang="es">Con pip (cualquier sistema)</span></h3>
+          <p><span lang="en">Requires Python 3.10 or newer.</span><span lang="es">Requiere Python 3.10 o superior.</span></p>
+          <div class="code"><pre><code>pip install matriculas
+matricula</code></pre><button class="copy" type="button">Copy</button></div>
+        </article>
+        <article class="card">
+          <h3>Ubuntu / Debian</h3>
+          <p><span lang="en">Install Tkinter first; <code>pipx</code> keeps the app isolated.</span><span lang="es">Instale primero Tkinter; <code>pipx</code> mantiene la aplicación aislada.</span></p>
+          <div class="code"><pre><code>sudo apt install python3-tk pipx
+pipx install matriculas
+matricula</code></pre><button class="copy" type="button">Copy</button></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Policies (required by SignPath Foundation) -->
+  <section class="soft">
+    <div class="wrap policy">
+      <article class="card" id="code-signing-policy">
+        <h2>Code signing policy<span lang="es"> · Política de firma de código</span></h2>
+        <p class="signpath">Free code signing provided by <a href="https://about.signpath.io">SignPath.io</a>, certificate by <a href="https://signpath.org">SignPath Foundation</a>.</p>
+        <p><span lang="en">Team roles:</span><span lang="es">Roles del equipo:</span></p>
+        <ul>
+          <li><span lang="en">Committers and reviewers:</span><span lang="es">Autores y revisores (committers and reviewers):</span> <a href="https://github.com/orgs/ingenieria-industrial-ucr/people">ingenieria-industrial-ucr</a></li>
+          <li><span lang="en">Approvers:</span><span lang="es">Aprobadores (approvers):</span> <a href="https://github.com/orgs/ingenieria-industrial-ucr/people?query=role%3Aowner"><span lang="en">organization owners</span><span lang="es">dueños de la organización</span></a></li>
+        </ul>
+        <p><span lang="en">Only binaries built by GitHub Actions from the public repository are signed, and every signing request for a release is approved manually.</span><span lang="es">Solo se firman los binarios compilados por GitHub Actions desde el repositorio público, y cada solicitud de firma de una versión se aprueba manualmente.</span></p>
+      </article>
+      <article class="card" id="privacy">
+        <h2><span lang="en">Privacy policy</span><span lang="es">Política de privacidad</span></h2>
+        <p><span lang="en">This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.</span><span lang="es">Este programa no transfiere ninguna información a otros sistemas en red, salvo que lo solicite expresamente el usuario o la persona que lo instala o lo opera.</span></p>
+        <p><span lang="en">The only network access is to eMatrícula (<code>ematricula.ucr.ac.cr</code>), and only when the user chooses to download student records and enters their own credentials. All data is stored locally on the user's computer.</span><span lang="es">El único acceso a la red es a eMatrícula (<code>ematricula.ucr.ac.cr</code>), y solo cuando el usuario decide descargar los expedientes e ingresa sus propias credenciales. Todos los datos se guardan localmente en la computadora del usuario.</span></p>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© Mauricio Andrés Zamora Hernández · <a href="https://github.com/ingenieria-industrial-ucr/matriculas/blob/main/LICENSE"><span lang="en">MIT License</span><span lang="es">Licencia MIT</span></a></span>
+    <nav aria-label="Footer">
+      <a href="https://github.com/ingenieria-industrial-ucr/matriculas"><span lang="en">Source code</span><span lang="es">Código fuente</span></a>
+      <a href="https://github.com/ingenieria-industrial-ucr/matriculas/releases"><span lang="en">Releases</span><span lang="es">Versiones</span></a>
+      <a href="https://pypi.org/project/matriculas/">PyPI</a>
+      <a href="https://github.com/ingenieria-industrial-ucr/matriculas/issues"><span lang="en">Report a problem</span><span lang="es">Reportar un problema</span></a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var COPY = { en: ["Copy", "Copied"], es: ["Copiar", "Copiado"] };
+
+    function setLang(lang) {
+      root.setAttribute("data-lang", lang);
+      root.setAttribute("lang", lang);
+      document.title = lang === "es"
+        ? "Matrícula — Software de soporte de revisión de prematrículas"
+        : "Matrícula — Pre-enrollment review support software";
+      document.querySelectorAll("[data-set-lang]").forEach(function (b) {
+        b.setAttribute("aria-pressed", String(b.getAttribute("data-set-lang") === lang));
+      });
+      document.querySelectorAll(".copy").forEach(function (b) { b.textContent = COPY[lang][0]; });
+      try { localStorage.setItem("matricula-lang", lang); } catch (e) {}
+    }
+
+    var saved = null;
+    try { saved = localStorage.getItem("matricula-lang"); } catch (e) {}
+    var inicial = saved || ((navigator.language || "").toLowerCase().indexOf("es") === 0 ? "es" : "en");
+    setLang(inicial);
+
+    document.querySelectorAll("[data-set-lang]").forEach(function (b) {
+      b.addEventListener("click", function () { setLang(b.getAttribute("data-set-lang")); });
+    });
+
+    document.querySelectorAll(".copy").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var texto = b.parentElement.querySelector("code").innerText;
+        var lang = root.getAttribute("data-lang");
+        navigator.clipboard.writeText(texto).then(function () {
+          b.textContent = COPY[lang][1];
+          setTimeout(function () { b.textContent = COPY[lang][0]; }, 1500);
+        });
+      });
+    });
+  })();
+</script>
+</body>
+</html>
